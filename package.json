@@ -55,7 +55,7 @@
   },
   "overrides": {
     "@auth/prisma-adapter": {
-      "@auth/core": "$@auth/core"
+      "@auth/core": "0.41.2"
     }
   },
   "devDependencies": {
