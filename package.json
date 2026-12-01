@@ -54,9 +54,7 @@
     "tailwind-merge": "^3.7.1"
   },
   "overrides": {
-    "@auth/prisma-adapter": {
-      "@auth/core": "0.41.2"
-    }
+    "@auth/core": "0.41.3"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.137.0",
