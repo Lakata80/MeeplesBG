@@ -11,6 +11,7 @@ import Anthropic         from '@anthropic-ai/sdk'
 import { createClient }  from '@sanity/client'
 import { PrismaClient }  from '@prisma/client'
 import * as crypto       from 'crypto'
+import { warnMixedScript } from '../lib/mixed-script'
 
 // ─── Конфигурация ─────────────────────────────────────────────────
 
@@ -84,6 +85,8 @@ const SYSTEM_PROMPT = `
 ПРАВИЛА:
 - slug: само латински букви, цифри и тирета, без диакритика
 - Включвай реални URL-и в линковете (официален сайт, BGG, Wikipedia)
+- НЕ транслитерирай имена на автори, дизайнери или издатели.
+  Пиши ги точно на оригиналния им език (Matt Dinnaman, Reiner Knizia и т.н.)
 - НЕ използвай ASCII кавичка " (U+0022) вътре в текстови стойности — JSON парсерът ще се счупи.
   Ако трябва да цитираш нещо, използвай типографски кавички: „цитат" или \'ескейпнати\'.
 - НЕ добавяй нищо извън JSON-а
@@ -359,6 +362,7 @@ async function main() {
   })
 
   const rawText = response.content[0].type === 'text' ? response.content[0].text : ''
+  warnMixedScript('Claude отговор', rawText)
 
   // 4. Parse JSON
   type ArticleJSON = { title: string; slug: string; excerpt: string; body: SimpleBlock[] }
