@@ -12,25 +12,23 @@ interface Props {
 }
 
 export default function GameCollectionPanel({ gameId, slug }: Props) {
-  const { data: session, status }              = useSession()
+  const { status }                             = useSession()
   const [колекцияСтатус, setКолекцияСтатус]   = useState<CollectionStatus | null>(null)
-  const [зареден, setЗареден]                  = useState(false)
+  const [fetchedGameId, setFetchedGameId]      = useState<string | null>(null)
 
   useEffect(() => {
-    if (status !== 'authenticated') {
-      setЗареден(true)
-      return
-    }
+    if (status !== 'authenticated') return
     fetch(`/api/user/game-status?gameId=${gameId}`)
       .then((r) => r.json())
       .then((data) => {
         setКолекцияСтатус(data.collectionStatus ?? null)
-        setЗареден(true)
+        setFetchedGameId(gameId)
       })
-      .catch(() => setЗареден(true))
+      .catch(() => setFetchedGameId(gameId))
   }, [gameId, status])
 
-  const влязъл = status === 'authenticated'
+  const влязъл  = status === 'authenticated'
+  const зареден = status === 'unauthenticated' || fetchedGameId === gameId
 
   return (
     <>
