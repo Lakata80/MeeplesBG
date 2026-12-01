@@ -1,5 +1,5 @@
 /**
- * Създава „Игра на седмицата" документ в Sanity за Queen Alice, Седмица 44.
+ * Създава „Игра на седмицата" документ в Sanity за Dungeon Crawler Carl: Unstoppable, Седмица 46.
  *
  * Употреба:
  *   npx tsx --env-file=.env --env-file=.env.local scripts/create-weekly-game.ts
@@ -16,16 +16,17 @@ import { createClient } from '@sanity/client'
 import { PrismaClient } from '@prisma/client'
 import * as https      from 'https'
 import * as http       from 'http'
+import { warnMixedScript } from '../lib/mixed-script'
 
 // ─── Конфигурация ─────────────────────────────────────────────────
 
 const MODEL      = 'claude-sonnet-4-6'
 const MAX_TOKENS = 2048
 
-const GAME_SLUG  = 'queen-alice'
-const GAME_NAME  = 'Queen Alice'
-const WEEK_LABEL = 'Седмица 44, 2026'
-const DOC_SLUG   = 'queen-alice_2026_w44'
+const GAME_SLUG  = 'dungeon-crawler-carl-unstoppable'
+const GAME_NAME  = 'Dungeon Crawler Carl: Unstoppable'
+const WEEK_LABEL = 'Седмица 46, 2026'
+const DOC_SLUG   = 'dungeon-crawler-carl-unstoppable_2026_w46'
 
 // ─── Sanity write клиент ──────────────────────────────────────────
 
@@ -73,6 +74,8 @@ const SYSTEM_PROMPT = `
 }
 
 ПРАВИЛА:
+- НЕ транслитерирай имена на автори, дизайнери или издатели.
+  Пиши ги точно на оригиналния им език (Matt Dinnaman, Reiner Knizia и т.н.)
 - НЕ използвай ASCII кавичка " вътре в текстови стойности — JSON парсерът ще се счупи.
   Ако трябва да цитираш нещо, използвай типографски кавички: „цитат".
 - НЕ добавяй нищо извън JSON-а
@@ -226,7 +229,7 @@ async function uploadImage(
   const { buffer, contentType } = await fetchBuffer(imageUrl)
   const ext   = contentType.split('/')[1] ?? 'jpg'
   const asset = await client.assets.upload('image', buffer, {
-    filename:    `weekly-game-queen-alice-${Date.now()}.${ext}`,
+    filename:    `weekly-game-dungeon-crawler-carl-unstoppable-${Date.now()}.${ext}`,
     contentType,
   })
   console.log(`✅  Снимката е качена: ${asset._id}`)
@@ -289,6 +292,7 @@ async function main() {
   })
 
   const rawText = response.content[0].type === 'text' ? response.content[0].text : ''
+  warnMixedScript('Claude отговор', rawText)
 
   // 4. Parse JSON
   type GeneratedContent = { headlineBg: string; teaserBg: string }
@@ -345,7 +349,7 @@ async function main() {
   }
 
   // 8. Създай weeklyGame документ
-  const docId = isDraft ? `drafts.weekly-game-queen-alice_2026_w44` : undefined
+  const docId = isDraft ? `drafts.weekly-game-dungeon-crawler-carl-unstoppable_2026_w46` : undefined
 
   const doc = {
     _type:    'weeklyGame',
