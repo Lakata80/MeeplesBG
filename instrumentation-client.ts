@@ -27,6 +27,19 @@ Sentry.init({
   // https://docs.sentry.io/platforms/javascript/guides/nextjs/configuration/options/#sendDefaultPii
   sendDefaultPii: true,
 
+  denyUrls: [/google-analytics\.com/, /googletagmanager\.com/],
+
+  beforeBreadcrumb(breadcrumb) {
+    if (
+      breadcrumb.category === 'fetch' &&
+      (breadcrumb.data?.url?.includes('google-analytics.com') ||
+        breadcrumb.data?.url?.includes('googletagmanager.com'))
+    ) {
+      return null;
+    }
+    return breadcrumb;
+  },
+
   beforeSend(event, hint) {
     const err = hint?.originalException;
     if (err instanceof Error && err.name === "DisconnectError") {
