@@ -1,3 +1,4 @@
+import { cache }         from 'react'
 import { notFound }      from 'next/navigation'
 import Link              from 'next/link'
 import Image             from 'next/image'
@@ -13,9 +14,22 @@ export const revalidate = 60
 
 type Params = Promise<{ category: string; slug: string }>
 
+const getThread = cache((slug: string) =>
+  prisma.thread.findUnique({
+    where:   { slug },
+    include: {
+      author:  { select: { id: true, name: true, image: true } },
+      replies: {
+        orderBy: { createdAt: 'asc' },
+        include: { author: { select: { id: true, name: true, image: true } } },
+      },
+    },
+  })
+)
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params
-  const thread = await prisma.thread.findUnique({ where: { slug }, select: { title: true } })
+  const thread = await getThread(slug)
   return { title: thread ? `${thread.title} | Общност | MeeplesBG` : 'Тема' }
 }
 
@@ -26,16 +40,7 @@ export default async function ТемаСтраница({ params }: { params: Par
   const кат = getКатегория(category)
   if (!кат) notFound()
 
-  const thread = await prisma.thread.findUnique({
-    where:   { slug },
-    include: {
-      author:  { select: { id: true, name: true, image: true } },
-      replies: {
-        orderBy: { createdAt: 'asc' },
-        include: { author: { select: { id: true, name: true, image: true } } },
-      },
-    },
-  })
+  const thread = await getThread(slug)
 
   if (!thread || thread.category !== кат.db) notFound()
 

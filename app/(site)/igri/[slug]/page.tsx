@@ -191,15 +191,18 @@ async function ExpansionsSection({ gameId }: { gameId: string }) {
 
 // Общностна статистика
 async function CommunityStats({ gameId }: { gameId: string }) {
-  const резултат = await Promise.all([
-    prisma.userCollection.count({ where: { gameId, status: 'OWNS' } }),
-    prisma.userCollection.count({ where: { gameId, status: 'WISHLIST' } }),
-    prisma.userCollection.count({ where: { gameId, status: 'PLAYED' } }),
-  ]).catch(() => null)
+  const rows = await prisma.userCollection.groupBy({
+    by:    ['status'],
+    where: { gameId, status: { in: ['OWNS', 'WISHLIST', 'PLAYED'] } },
+    _count: { status: true },
+  }).catch(() => null)
 
-  if (!резултат) return null
+  if (!rows) return null
 
-  const [собственици, искатЯ, играли] = резултат
+  const count = (s: string) => rows.find((r) => r.status === s)?._count.status ?? 0
+  const собственици = count('OWNS')
+  const искатЯ      = count('WISHLIST')
+  const играли      = count('PLAYED')
 
   const данни = [
     { икона: '📦', брой: собственици, надпис: 'Собственици' },

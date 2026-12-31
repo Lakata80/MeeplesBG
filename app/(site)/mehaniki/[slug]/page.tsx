@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -9,9 +10,13 @@ export const revalidate = 3600
 
 type Params = Promise<{ slug: string }>
 
+const getМеханика = cache((slug: string) =>
+  prisma.mechanic.findUnique({ where: { slug } })
+)
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params
-  const механика = await prisma.mechanic.findUnique({ where: { slug } })
+  const механика = await getМеханика(slug)
   if (!механика) return { title: 'Механика не е намерена | MeeplesBG' }
   return {
     title: `${механика.name} | Механики | MeeplesBG`,
@@ -21,7 +26,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function МеханикаСтраница({ params }: { params: Params }) {
   const { slug } = await params
-  const механика = await prisma.mechanic.findUnique({ where: { slug } })
+  const механика = await getМеханика(slug)
   if (!механика) notFound()
 
   const игри = await prisma.game.findMany({
