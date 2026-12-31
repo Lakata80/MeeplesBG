@@ -1,3 +1,4 @@
+import { cache }         from 'react'
 import { notFound }      from 'next/navigation'
 import Link             from 'next/link'
 import Image            from 'next/image'
@@ -11,8 +12,8 @@ type Params = Promise<{ username: string }>
 
 // ── Помощна функция ───────────────────────────────────────────
 
-async function findUser(username: string) {
-  return prisma.user.findFirst({
+const findUser = cache((username: string) =>
+  prisma.user.findFirst({
     where: { OR: [
       { bggUsername: { equals: username, mode: 'insensitive' } },
       { id: username },
@@ -26,7 +27,7 @@ async function findUser(username: string) {
       _count: { select: { collection: true, reviews: true, threads: true } },
     },
   })
-}
+)
 
 // ── SEO ──────────────────────────────────────────────────────
 
@@ -72,10 +73,13 @@ export default async function ПубличенПрофил({ params }: { params:
   })
 
   // Допълнителни статистики
-  const [бройPLAYED, бройWISHLIST] = await Promise.all([
-    prisma.userCollection.count({ where: { userId: потребител.id, status: 'PLAYED' } }),
-    prisma.userCollection.count({ where: { userId: потребител.id, status: 'WISHLIST' } }),
-  ])
+  const statRows = await prisma.userCollection.groupBy({
+    by:    ['status'],
+    where: { userId: потребител.id, status: { in: ['PLAYED', 'WISHLIST'] } },
+    _count: { status: true },
+  })
+  const бройPLAYED   = statRows.find((r) => r.status === 'PLAYED')?._count.status ?? 0
+  const бройWISHLIST = statRows.find((r) => r.status === 'WISHLIST')?._count.status ?? 0
 
   // Последни ревюта
   const ревюта = await prisma.review.findMany({
