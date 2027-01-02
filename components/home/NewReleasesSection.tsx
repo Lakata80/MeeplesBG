@@ -21,7 +21,7 @@ export default async function NewReleasesSection() {
       bggRating:     true,
       types:         true,
     },
-  })
+  }).catch(() => [])
 
   if (игри.length === 0) return null
 

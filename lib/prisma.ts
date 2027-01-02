@@ -10,11 +10,12 @@ function makePrisma() {
           try {
             return await query(args)
           } catch (e) {
-            if (
-              e instanceof Prisma.PrismaClientKnownRequestError &&
-              (e.code === 'P1001' || e.code === 'P2024') &&
-              attempt < 3
-            ) {
+            const isTransient =
+              // P2024 — connection pool exhausted (connection_limit=1)
+              (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2024') ||
+              // P1001 — Neon cold start / DB unreachable; thrown as InitializationError, not KnownRequestError
+              e instanceof Prisma.PrismaClientInitializationError
+            if (isTransient && attempt < 3) {
               await new Promise(r => setTimeout(r, attempt * 500))
               continue
             }
