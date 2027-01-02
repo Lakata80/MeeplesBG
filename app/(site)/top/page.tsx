@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import type { Metadata } from 'next'
-import { КАТЕГОРИИ_КЛАСАЦИИ, getRanking } from '@/lib/rankings'
+import { КАТЕГОРИИ_КЛАСАЦИИ, getRanking, type КатегорияКласация, type КласациоИгра } from '@/lib/rankings'
 
 export const revalidate = 3600
 
@@ -15,12 +15,10 @@ export const metadata: Metadata = {
 }
 
 export default async function TopPage() {
-  const данни = await Promise.all(
-    КАТЕГОРИИ_КЛАСАЦИИ.map(async (кат) => ({
-      ...кат,
-      топ3: (await getRanking(кат.slug, 3)) ?? [],
-    })),
-  )
+  const данни: Array<КатегорияКласация & { топ3: КласациоИгра[] }> = []
+  for (const кат of КАТЕГОРИИ_КЛАСАЦИИ) {
+    данни.push({ ...кат, топ3: (await getRanking(кат.slug, 3)) ?? [] })
+  }
 
   return (
     <div className="container mx-auto px-4 py-10">

@@ -86,55 +86,45 @@ function ComingSoonSection({ title, subtitle, icon }: { title: string; subtitle:
 
 export default async function PopuliarniPage() {
 
-  // Паралелно зареждане на всички данни
-  const [
-    горещи, weeklyGame, newestGames, hiddenGems,
-    soloGames, twoGames, threeToFourGames, fivePlusGames,
-  ] = await Promise.all([
-    getHotness().catch(() => []),
-    getActiveWeeklyGame().catch(() => null),
-
-    // Нови игри — само базови игри с BGG ранг (без промо карти, разширения, аксесоари)
-    prisma.game.findMany({
-      where:   { isActive: true, bggRank: { not: null } },
-      select:  GAME_SELECT,
-      orderBy: { createdAt: 'desc' },
-      take:    10,
-    }),
-
-    // Скрити находки
-    prisma.featuredContent.findMany({
-      where:   { type: 'HIDDEN_GEM', isActive: true },
-      orderBy: { position: 'asc' },
-      include: { game: { select: GAME_SELECT } },
-    }).catch(() => []),
-
-    // По брой играчи — сортиране по BGG ранг, разширения без ранг са изключени
-    prisma.game.findMany({
-      where:   { isActive: true, minPlayers: { lte: 1 }, maxPlayers: { gte: 1 }, bggRating: { not: null }, bggRank: { not: null } },
-      select:  GAME_SELECT,
-      orderBy: { bggRank: { sort: 'asc', nulls: 'last' } },
-      take:    6,
-    }),
-    prisma.game.findMany({
-      where:   { isActive: true, minPlayers: { lte: 2 }, maxPlayers: { gte: 2 }, bggRating: { not: null }, bggRank: { not: null } },
-      select:  GAME_SELECT,
-      orderBy: { bggRank: { sort: 'asc', nulls: 'last' } },
-      take:    6,
-    }),
-    prisma.game.findMany({
-      where:   { isActive: true, minPlayers: { lte: 3 }, maxPlayers: { gte: 4 }, bggRating: { not: null }, bggRank: { not: null } },
-      select:  GAME_SELECT,
-      orderBy: { bggRank: { sort: 'asc', nulls: 'last' } },
-      take:    6,
-    }),
-    prisma.game.findMany({
-      where:   { isActive: true, maxPlayers: { gte: 5 }, bggRating: { not: null }, bggRank: { not: null } },
-      select:  GAME_SELECT,
-      orderBy: { bggRank: { sort: 'asc', nulls: 'last' } },
-      take:    6,
-    }),
-  ])
+  // Последователно зареждане — connection_limit=1 не позволява паралелни заявки
+  // Страницата е ISR (revalidate), затова sequential queries нямат влияние на UX
+  const горещи      = await getHotness().catch(() => [])
+  const weeklyGame  = await getActiveWeeklyGame().catch(() => null)
+  const newestGames = await prisma.game.findMany({
+    where:   { isActive: true, bggRank: { not: null } },
+    select:  GAME_SELECT,
+    orderBy: { createdAt: 'desc' },
+    take:    10,
+  })
+  const hiddenGems  = await prisma.featuredContent.findMany({
+    where:   { type: 'HIDDEN_GEM', isActive: true },
+    orderBy: { position: 'asc' },
+    include: { game: { select: GAME_SELECT } },
+  }).catch(() => [])
+  const soloGames   = await prisma.game.findMany({
+    where:   { isActive: true, minPlayers: { lte: 1 }, maxPlayers: { gte: 1 }, bggRating: { not: null }, bggRank: { not: null } },
+    select:  GAME_SELECT,
+    orderBy: { bggRank: { sort: 'asc', nulls: 'last' } },
+    take:    6,
+  })
+  const twoGames    = await prisma.game.findMany({
+    where:   { isActive: true, minPlayers: { lte: 2 }, maxPlayers: { gte: 2 }, bggRating: { not: null }, bggRank: { not: null } },
+    select:  GAME_SELECT,
+    orderBy: { bggRank: { sort: 'asc', nulls: 'last' } },
+    take:    6,
+  })
+  const threeToFourGames = await prisma.game.findMany({
+    where:   { isActive: true, minPlayers: { lte: 3 }, maxPlayers: { gte: 4 }, bggRating: { not: null }, bggRank: { not: null } },
+    select:  GAME_SELECT,
+    orderBy: { bggRank: { sort: 'asc', nulls: 'last' } },
+    take:    6,
+  })
+  const fivePlusGames = await prisma.game.findMany({
+    where:   { isActive: true, maxPlayers: { gte: 5 }, bggRating: { not: null }, bggRank: { not: null } },
+    select:  GAME_SELECT,
+    orderBy: { bggRank: { sort: 'asc', nulls: 'last' } },
+    take:    6,
+  })
 
   // Обогатяваме BGG hotness с imageUrl и slug от нашата БД
   const bggIds = горещи.map((г) => г.id)

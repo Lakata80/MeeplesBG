@@ -12,7 +12,7 @@ function makePrisma() {
           } catch (e) {
             if (
               e instanceof Prisma.PrismaClientKnownRequestError &&
-              e.code === 'P1001' &&
+              (e.code === 'P1001' || e.code === 'P2024') &&
               attempt < 3
             ) {
               await new Promise(r => setTimeout(r, attempt * 500))
