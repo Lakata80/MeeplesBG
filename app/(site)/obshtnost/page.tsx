@@ -144,26 +144,24 @@ export default async function ОбщностСтраница({ searchParams }: {
   if (кат) {
     const offset = (страница - 1) * НА_СТРАНИЦА
 
-    const [теми, общо] = await Promise.all([
-      prisma.thread.findMany({
-        where:   { category: кат.db as 'IZBOR' | 'PRAVILA' | 'PAZAR' | 'SRESHTI' },
-        orderBy: [{ isPinned: 'desc' }, { updatedAt: 'desc' }],
-        skip:    offset,
-        take:    НА_СТРАНИЦА,
-        select: {
-          id: true, slug: true, title: true, category: true,
-          isSolved: true, isClosed: true, isPinned: true,
-          price: true, expiresAt: true,
-          eventDate: true, eventCity: true, eventClub: true,
-          createdAt: true, updatedAt: true,
-          author: { select: { name: true, image: true } },
-          _count: { select: { replies: true } },
-        },
-      }),
-      prisma.thread.count({
-        where: { category: кат.db as 'IZBOR' | 'PRAVILA' | 'PAZAR' | 'SRESHTI' },
-      }),
-    ])
+    const теми = await prisma.thread.findMany({
+      where:   { category: кат.db as 'IZBOR' | 'PRAVILA' | 'PAZAR' | 'SRESHTI' },
+      orderBy: [{ isPinned: 'desc' }, { updatedAt: 'desc' }],
+      skip:    offset,
+      take:    НА_СТРАНИЦА,
+      select: {
+        id: true, slug: true, title: true, category: true,
+        isSolved: true, isClosed: true, isPinned: true,
+        price: true, expiresAt: true,
+        eventDate: true, eventCity: true, eventClub: true,
+        createdAt: true, updatedAt: true,
+        author: { select: { name: true, image: true } },
+        _count: { select: { replies: true } },
+      },
+    })
+    const общо = await prisma.thread.count({
+      where: { category: кат.db as 'IZBOR' | 'PRAVILA' | 'PAZAR' | 'SRESHTI' },
+    })
 
     const общоСтраници = Math.max(1, Math.ceil(общо / НА_СТРАНИЦА))
 
@@ -233,28 +231,26 @@ export default async function ОбщностСтраница({ searchParams }: {
   // ── Dashboard ─────────────────────────────────────────────────
   const now = new Date()
 
-  const [recentThreads, upcomingEvents] = await Promise.all([
-    prisma.thread.findMany({
-      where:   { category: { in: ['IZBOR', 'PRAVILA', 'PAZAR'] } },
-      orderBy: { updatedAt: 'desc' },
-      take:    6,
-      select: {
-        id: true, slug: true, title: true, category: true,
-        updatedAt: true,
-        author: { select: { name: true, image: true } },
-        _count: { select: { replies: true } },
-      },
-    }),
-    prisma.thread.findMany({
-      where:   { category: 'SRESHTI', eventDate: { gte: now } },
-      orderBy: { eventDate: 'asc' },
-      take:    4,
-      select: {
-        id: true, slug: true, title: true,
-        eventType: true, eventDate: true, eventCity: true,
-      },
-    }),
-  ])
+  const recentThreads = await prisma.thread.findMany({
+    where:   { category: { in: ['IZBOR', 'PRAVILA', 'PAZAR'] } },
+    orderBy: { updatedAt: 'desc' },
+    take:    6,
+    select: {
+      id: true, slug: true, title: true, category: true,
+      updatedAt: true,
+      author: { select: { name: true, image: true } },
+      _count: { select: { replies: true } },
+    },
+  })
+  const upcomingEvents = await prisma.thread.findMany({
+    where:   { category: 'SRESHTI', eventDate: { gte: now } },
+    orderBy: { eventDate: 'asc' },
+    take:    4,
+    select: {
+      id: true, slug: true, title: true,
+      eventType: true, eventDate: true, eventCity: true,
+    },
+  })
 
   return (
     <div className="container mx-auto px-4 pt-12 pb-20 max-w-4xl">

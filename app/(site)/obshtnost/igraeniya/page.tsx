@@ -35,31 +35,29 @@ export default async function ИграниятаСтраница({ searchParams 
   const страница = Math.max(1, parseInt(sp.stranica ?? '1') || 1)
   const offset   = (страница - 1) * НА_СТРАНИЦА
 
-  const [играния, общо] = await Promise.all([
-    prisma.gamePlay.findMany({
-      where:   { visibility: 'PUBLIC' },
-      orderBy: { playedAt: 'desc' },
-      skip:    offset,
-      take:    НА_СТРАНИЦА,
-      select: {
-        id:              true,
-        playedAt:        true,
-        durationMinutes: true,
-        notes:           true,
-        players: {
-          orderBy: { score: 'desc' },
-          select:  { id: true, name: true, score: true, isWinner: true },
-        },
-        user: {
-          select: { id: true, name: true, image: true },
-        },
-        game: {
-          select: { slug: true, titleBg: true, titleEn: true, thumbnailUrl: true, imageUrl: true },
-        },
+  const играния = await prisma.gamePlay.findMany({
+    where:   { visibility: 'PUBLIC' },
+    orderBy: { playedAt: 'desc' },
+    skip:    offset,
+    take:    НА_СТРАНИЦА,
+    select: {
+      id:              true,
+      playedAt:        true,
+      durationMinutes: true,
+      notes:           true,
+      players: {
+        orderBy: { score: 'desc' },
+        select:  { id: true, name: true, score: true, isWinner: true },
       },
-    }),
-    prisma.gamePlay.count({ where: { visibility: 'PUBLIC' } }),
-  ])
+      user: {
+        select: { id: true, name: true, image: true },
+      },
+      game: {
+        select: { slug: true, titleBg: true, titleEn: true, thumbnailUrl: true, imageUrl: true },
+      },
+    },
+  })
+  const общо = await prisma.gamePlay.count({ where: { visibility: 'PUBLIC' } })
 
   const общоСтраници = Math.max(1, Math.ceil(общо / НА_СТРАНИЦА))
 

@@ -48,32 +48,28 @@ async function fetchCommunityData(month: number, year: number) {
 
   const gameIds = grouped.map((g) => g.gameId)
 
-  // 2. Game details + recent Top 9s + stats — parallel
-  const [games, recentTop9s, totalCount] = await Promise.all([
-    prisma.game.findMany({
-      where:  { id: { in: gameIds } },
-      select: { id: true, slug: true, titleBg: true, thumbnailUrl: true },
-    }),
-
-    prisma.monthlyTop9.findMany({
-      where:   { month, year, isPublic: true, entries: { some: {} } },
-      orderBy: { updatedAt: 'desc' },
-      take:    12,
-      include: {
-        user: { select: { id: true, name: true, bggUsername: true, image: true } },
-        _count: { select: { entries: true } },
-        entries: {
-          orderBy: { position: 'asc' },
-          take: 3,
-          include: { game: { select: { thumbnailUrl: true, titleBg: true } } },
-        },
+  // 2. Game details + recent Top 9s + stats — sequential (connection_limit=1)
+  const games = await prisma.game.findMany({
+    where:  { id: { in: gameIds } },
+    select: { id: true, slug: true, titleBg: true, thumbnailUrl: true },
+  })
+  const recentTop9s = await prisma.monthlyTop9.findMany({
+    where:   { month, year, isPublic: true, entries: { some: {} } },
+    orderBy: { updatedAt: 'desc' },
+    take:    12,
+    include: {
+      user: { select: { id: true, name: true, bggUsername: true, image: true } },
+      _count: { select: { entries: true } },
+      entries: {
+        orderBy: { position: 'asc' },
+        take: 3,
+        include: { game: { select: { thumbnailUrl: true, titleBg: true } } },
       },
-    }),
-
-    prisma.monthlyTop9.count({
-      where: { month, year, isPublic: true, entries: { some: {} } },
-    }),
-  ])
+    },
+  })
+  const totalCount = await prisma.monthlyTop9.count({
+    where: { month, year, isPublic: true, entries: { some: {} } },
+  })
 
   // Merge groupBy results with game details, preserving order
   const gameMap = new Map(games.map((g) => [g.id, g]))

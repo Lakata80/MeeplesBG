@@ -22,7 +22,7 @@ export default async function HotnessSection() {
   const dbИгри = await prisma.game.findMany({
     where: { bggId: { in: bggIds }, isActive: true },
     select: { bggId: true, slug: true },
-  })
+  }).catch(() => [])
   const slugMap = new Map(dbИгри.map((и) => [и.bggId, и.slug]))
 
   return (

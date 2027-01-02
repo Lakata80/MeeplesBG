@@ -52,23 +52,21 @@ export default async function КатегорияСтраница({
   if (кат.db === 'SRESHTI') {
     const now = new Date()
 
-    const [upcoming, past] = await Promise.all([
-      prisma.thread.findMany({
-        where: {
-          category: 'SRESHTI',
-          OR: [{ eventDate: { gte: now } }, { eventDate: null }],
-        },
-        orderBy: { eventDate: 'asc' },
-        take:    200,
-        select:  EVENT_SELECT,
-      }),
-      prisma.thread.findMany({
-        where:   { category: 'SRESHTI', eventDate: { lt: now } },
-        orderBy: { eventDate: 'desc' },
-        take:    30,
-        select:  EVENT_SELECT,
-      }),
-    ])
+    const upcoming = await prisma.thread.findMany({
+      where: {
+        category: 'SRESHTI',
+        OR: [{ eventDate: { gte: now } }, { eventDate: null }],
+      },
+      orderBy: { eventDate: 'asc' },
+      take:    200,
+      select:  EVENT_SELECT,
+    })
+    const past = await prisma.thread.findMany({
+      where:   { category: 'SRESHTI', eventDate: { lt: now } },
+      orderBy: { eventDate: 'desc' },
+      take:    30,
+      select:  EVENT_SELECT,
+    })
 
     return (
       <div className="container mx-auto px-4 py-10 max-w-3xl">
@@ -114,26 +112,24 @@ export default async function КатегорияСтраница({
   const страница = Math.max(1, parseInt(sp.stranica ?? '1') || 1)
   const offset   = (страница - 1) * НА_СТРАНИЦА
 
-  const [теми, общо] = await Promise.all([
-    prisma.thread.findMany({
-      where:   { category: кат.db as 'IZBOR' | 'PRAVILA' | 'PAZAR' | 'SRESHTI' },
-      orderBy: [{ isPinned: 'desc' }, { updatedAt: 'desc' }],
-      skip:    offset,
-      take:    НА_СТРАНИЦА,
-      select: {
-        id: true, slug: true, title: true, category: true,
-        isSolved: true, isClosed: true, isPinned: true,
-        price: true, expiresAt: true,
-        eventDate: true, eventCity: true, eventClub: true,
-        createdAt: true, updatedAt: true,
-        author: { select: { name: true, image: true } },
-        _count: { select: { replies: true } },
-      },
-    }),
-    prisma.thread.count({
-      where: { category: кат.db as 'IZBOR' | 'PRAVILA' | 'PAZAR' | 'SRESHTI' },
-    }),
-  ])
+  const теми = await prisma.thread.findMany({
+    where:   { category: кат.db as 'IZBOR' | 'PRAVILA' | 'PAZAR' | 'SRESHTI' },
+    orderBy: [{ isPinned: 'desc' }, { updatedAt: 'desc' }],
+    skip:    offset,
+    take:    НА_СТРАНИЦА,
+    select: {
+      id: true, slug: true, title: true, category: true,
+      isSolved: true, isClosed: true, isPinned: true,
+      price: true, expiresAt: true,
+      eventDate: true, eventCity: true, eventClub: true,
+      createdAt: true, updatedAt: true,
+      author: { select: { name: true, image: true } },
+      _count: { select: { replies: true } },
+    },
+  })
+  const общо = await prisma.thread.count({
+    where: { category: кат.db as 'IZBOR' | 'PRAVILA' | 'PAZAR' | 'SRESHTI' },
+  })
 
   const общоСтраници = Math.max(1, Math.ceil(общо / НА_СТРАНИЦА))
 

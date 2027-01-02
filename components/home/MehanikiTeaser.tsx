@@ -30,26 +30,23 @@ const МЕХАНИКИ_КОНФИГ = [
 ] as const
 
 export default async function MehanikiTeaser() {
-  const данни = await Promise.all(
-    МЕХАНИКИ_КОНФИГ.map(async (к) => {
-      const [механика, игри] = await Promise.all([
-        prisma.mechanic.findFirst({
-          where:  { name: к.name },
-          select: { slug: true },
-        }),
-        prisma.game.findMany({
-          where:   { isActive: true, mechanics: { has: к.name }, baseGameId: null },
-          orderBy: [
-            { bggRank:   { sort: 'asc',  nulls: 'last' } },
-            { bggRating: { sort: 'desc', nulls: 'last' } },
-          ],
-          take:    3,
-          select:  { id: true, slug: true, titleBg: true, titleEn: true, thumbnailUrl: true, imageUrl: true },
-        }),
-      ])
-      return { ...к, mechanicSlug: механика?.slug ?? null, игри }
-    })
-  )
+  const данни: Array<typeof МЕХАНИКИ_КОНФИГ[number] & { mechanicSlug: string | null; игри: { id: string; slug: string; titleBg: string; titleEn: string | null; thumbnailUrl: string | null; imageUrl: string | null }[] }> = []
+  for (const к of МЕХАНИКИ_КОНФИГ) {
+    const механика = await prisma.mechanic.findFirst({
+      where:  { name: к.name },
+      select: { slug: true },
+    }).catch(() => null)
+    const игри = await prisma.game.findMany({
+      where:   { isActive: true, mechanics: { has: к.name }, baseGameId: null },
+      orderBy: [
+        { bggRank:   { sort: 'asc',  nulls: 'last' } },
+        { bggRating: { sort: 'desc', nulls: 'last' } },
+      ],
+      take:    3,
+      select:  { id: true, slug: true, titleBg: true, titleEn: true, thumbnailUrl: true, imageUrl: true },
+    }).catch(() => [])
+    данни.push({ ...к, mechanicSlug: механика?.slug ?? null, игри })
+  }
 
   return (
     <section className="py-12">

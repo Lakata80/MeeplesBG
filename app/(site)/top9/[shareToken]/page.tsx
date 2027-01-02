@@ -1,6 +1,7 @@
 import type { Metadata }  from 'next'
 import { notFound }        from 'next/navigation'
 import { headers }         from 'next/headers'
+import { cache }           from 'react'
 import Link                from 'next/link'
 import Image               from 'next/image'
 import { prisma }          from '@/lib/prisma'
@@ -17,7 +18,7 @@ const МЕСЕЦИ = [
   'Юли', 'Август', 'Септември', 'Октомври', 'Ноември', 'Декември',
 ]
 
-async function getTop9(shareToken: string) {
+const getTop9 = cache(async function getTop9(shareToken: string) {
   return prisma.monthlyTop9.findUnique({
     where: { shareToken },
     include: {
@@ -35,7 +36,7 @@ async function getTop9(shareToken: string) {
       },
     },
   })
-}
+})
 
 // ── OG Metadata ────────────────────────────────────────────────
 
